@@ -1,18 +1,31 @@
-<header>
-  <div>
-    <b>Guitar Practice Cloud</b>
-    <small>Le cloud qui manque à votre ampli</small>
-  </div>
-  <nav aria-label="Navigation principale">
-    <a routerLink="/tracks">Backing tracks</a>
-    <a routerLink="/profile">Profil</a>
-    <a routerLink="/login">Connexion</a>
+<header class="app-header">
+  <a class="brand" routerLink="/">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="27" height="27" viewBox="0 0 32 32" fill="none">
+        <path d="M7 23c0-7 4-14 9-14s9 7 9 14M10 19h12M12 14h8M16 9v17M6 25h20"
+          stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        <circle cx="16" cy="24" r="2" fill="#F2C56A" />
+      </svg>
+    </span>
+    <span>
+      <strong class="brand-name">AfroSound</strong>
+      <small class="brand-tagline">Sons · cultures · partages</small>
+    </span>
+  </a>
+  <nav class="app-nav" aria-label="Navigation principale">
     @if (auth.token()) {
-      <button type="button" (click)="logout()">Déconnexion</button>
+      <a routerLink="/tracks" routerLinkActive ariaCurrentWhenActive="page">Ma bibliothèque</a>
+      <a routerLink="/discover" routerLinkActive ariaCurrentWhenActive="page">Découvrir</a>
+      <a routerLink="/favorites" routerLinkActive ariaCurrentWhenActive="page">Mes favoris</a>
+      <a routerLink="/profile" routerLinkActive ariaCurrentWhenActive="page">Profil</a>
+      <button class="logout-button" type="button" (click)="logout()">Déconnexion</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page">Connexion</a>
+      <a routerLink="/register" routerLinkActive ariaCurrentWhenActive="page">Créer un compte</a>
     }
   </nav>
 </header>
 
-<main>
+<main class="app-main">
   <router-outlet />
 </main>

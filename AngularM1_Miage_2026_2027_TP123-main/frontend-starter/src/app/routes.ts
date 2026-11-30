@@ -4,6 +4,8 @@ import { LoginPageComponent } from './components/login-page/login-page';
 import { ProfilePageComponent } from './components/profile-page/profile-page';
 import { RegisterPageComponent } from './components/register-page/register-page';
 import { TracksPageComponent } from './components/tracks-page/tracks-page';
+import { DiscoverPageComponent } from './components/discover-page/discover-page';
+import { FavoritesPageComponent } from './components/favorites-page/favorites-page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'tracks' },
@@ -11,5 +13,7 @@ export const routes: Routes = [
   { path: 'register', component: RegisterPageComponent },
   { path: 'profile', component: ProfilePageComponent, canActivate: [authGuard] },
   { path: 'tracks', component: TracksPageComponent, canActivate: [authGuard] },
+  { path: 'discover', component: DiscoverPageComponent, canActivate: [authGuard] },
+  { path: 'favorites', component: FavoritesPageComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: 'tracks' },
 ];

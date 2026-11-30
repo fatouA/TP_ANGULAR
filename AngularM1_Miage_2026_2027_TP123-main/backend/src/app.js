@@ -8,6 +8,13 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { User } from "./models/User.js";
 import { Track } from "./models/Track.js";
+import { Favorite } from "./models/Favorite.js";
+import {
+  canAccessTrack,
+  canDownloadTrack,
+  canFavoriteTrack,
+  isTrackVisibility,
+} from "./track-access.js";
 
 // Les fichiers audio restent sur le disque du serveur dans ce TP.
 // MongoDB ne conserve que leurs métadonnées : titre, nom, taille, etc.
@@ -107,9 +114,9 @@ const storage = multer.diskStorage({
  */
 const upload = multer({
   storage,
-  // Busboy emits partsLimit as soon as the counter reaches the configured value.
-  // Four therefore allows the three expected parts: audio, title, and optional cover.
-  limits: { fileSize: MAX_FILE_SIZE, files: 2, fields: 1, parts: 4 },
+  // A complete request can contain four fields and two files. Busboy emits
+  // partsLimit when the counter reaches its limit, so allow one above six.
+  limits: { fileSize: MAX_FILE_SIZE, files: 2, fields: 4, parts: 7 },
   fileFilter: (_request, file, callback) => {
     const acceptedType =
       (file.fieldname === "audio" && allowed.has(file.mimetype)) ||
@@ -329,12 +336,24 @@ export function createApp() {
     }
   });
 
-  /** Retourne une page des pistes appartenant exclusivement à l'utilisateur. */
+  /** Retourne une page filtrée des pistes du propriétaire connecté. */
   app.get("/api/tracks", auth, async (req, res, next) => {
     try {
       const page = Math.max(1, Number(req.query.page) || 1);
       const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
       const filter = { ownerId: req.auth.sub };
+      const visibility = String(req.query.visibility || "").trim();
+      if (visibility && !isTrackVisibility(visibility)) {
+        return res.status(400).json({ message: "Visibilité invalide" });
+      }
+      if (visibility === "private") {
+        filter.$or = [
+          { visibility: "private" },
+          { visibility: { $exists: false } },
+        ];
+      } else if (visibility) {
+        filter.visibility = visibility;
+      }
       const search = String(req.query.search || "").trim().slice(0, 100);
       if (search) {
         const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -367,6 +386,9 @@ export function createApp() {
       const publicItems = items.map((track) => ({
         ...track,
         id: String(track._id),
+        style: track.style || "Non renseigné",
+        country: track.country || null,
+        visibility: track.visibility || "private",
         _id: undefined,
       }));
 
@@ -387,8 +409,162 @@ export function createApp() {
     }
   });
 
+  /** Recherche les pistes publiques par titre et style, réservée aux comptes connectés. */
+  app.get("/api/tracks/public", auth, async (req, res, next) => {
+    try {
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
+      const filter = { visibility: "public" };
+      const search = String(req.query.search || "").trim().slice(0, 100);
+      const style = String(req.query.style || "").trim().slice(0, 50);
+      if (search) {
+        const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        filter.title = { $regex: escapedSearch, $options: "i" };
+      }
+      if (style) filter.style = style;
+
+      const [items, total] = await Promise.all([
+        Track.find(filter)
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .select("-ownerId -storedName -coverStoredName -coverSize")
+          .lean(),
+        Track.countDocuments(filter),
+      ]);
+      const favoriteDocs = items.length
+        ? await Favorite.find({
+            userId: req.auth.sub,
+            trackId: { $in: items.map((item) => item._id) },
+          }).select("trackId").lean()
+        : [];
+      const favoriteIds = new Set(favoriteDocs.map(({ trackId }) => String(trackId)));
+      const publicItems = items.map(({ _id, ...track }) => ({
+        ...track,
+        id: String(_id),
+        style: track.style || "Non renseigné",
+        country: track.country || null,
+        visibility: "public",
+        isFavorite: favoriteIds.has(String(_id)),
+      }));
+
+      res.json({
+        items: publicItems,
+        page,
+        limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      });
+    } catch (error) {
+      console.error("[tracks] Erreur de recherche des pistes publiques", error);
+      next(error);
+    }
+  });
+
+  /** Retourne les favoris encore publics du compte connecté. */
+  app.get("/api/tracks/favorites", auth, async (req, res, next) => {
+    try {
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 5));
+      const favoriteDocs = await Favorite.find({ userId: req.auth.sub })
+        .sort({ createdAt: -1 })
+        .select("trackId")
+        .lean();
+      const favoriteTrackIds = favoriteDocs.map(({ trackId }) => trackId);
+      const tracks = favoriteTrackIds.length
+        ? await Track.find({
+            _id: { $in: favoriteTrackIds },
+            visibility: "public",
+          })
+            .select("-ownerId -storedName -coverStoredName -coverSize")
+            .lean()
+        : [];
+      const tracksById = new Map(tracks.map((track) => [String(track._id), track]));
+      const orderedTracks = favoriteTrackIds.flatMap((trackId) => {
+        const track = tracksById.get(String(trackId));
+        return track ? [track] : [];
+      });
+      const total = orderedTracks.length;
+      const items = orderedTracks.slice((page - 1) * limit, page * limit);
+      const publicItems = items.map(({ _id, ...track }) => ({
+        ...track,
+        id: String(_id),
+        style: track.style || "Non renseigné",
+        country: track.country || null,
+        visibility: "public",
+        isFavorite: true,
+      }));
+
+      res.json({
+        items: publicItems,
+        page,
+        limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / limit)),
+      });
+    } catch (error) {
+      console.error("[tracks] Erreur de lecture des favoris", error);
+      next(error);
+    }
+  });
+
+  /** Ajoute une piste publique aux favoris du compte connecté. */
+  app.put("/api/tracks/:id/favorite", auth, async (req, res, next) => {
+    try {
+      const track = await Track.findById(req.params.id).select("_id visibility");
+      if (!track || !canFavoriteTrack(track)) {
+        return res.status(404).json({ message: "Piste publique inconnue" });
+      }
+
+      await Favorite.updateOne(
+        { userId: req.auth.sub, trackId: track._id },
+        { $setOnInsert: { userId: req.auth.sub, trackId: track._id } },
+        { upsert: true },
+      );
+      res.json({ favorite: true });
+    } catch (error) {
+      console.error("[tracks] Erreur d'ajout aux favoris", error);
+      next(error);
+    }
+  });
+
+  /** Retire une piste des favoris du compte connecté. */
+  app.delete("/api/tracks/:id/favorite", auth, async (req, res, next) => {
+    try {
+      await Favorite.deleteOne({ userId: req.auth.sub, trackId: req.params.id });
+      res.json({ favorite: false });
+    } catch (error) {
+      console.error("[tracks] Erreur de retrait des favoris", error);
+      next(error);
+    }
+  });
+
+  /** Modifie la visibilité d'une piste appartenant à l'utilisateur connecté. */
+  app.patch("/api/tracks/:id/visibility", auth, async (req, res, next) => {
+    try {
+      const { visibility } = req.body || {};
+      if (!isTrackVisibility(visibility)) {
+        return res.status(400).json({ message: "Visibilité invalide" });
+      }
+
+      const track = await Track.findOneAndUpdate(
+        { _id: req.params.id, ownerId: req.auth.sub },
+        { $set: { visibility } },
+        { new: true, runValidators: true },
+      );
+      if (!track) {
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      res.json(track.toPublic());
+    } catch (error) {
+      console.error("[tracks] Erreur de mise à jour de la visibilité", error);
+      next(error);
+    }
+  });
+
   /**
-   * Reçoit le champ multipart audio obligatoire, le titre et une couverture facultative.
+   * Reçoit le champ audio, le titre, le style, le pays facultatif et la visibilité.
    * Les fichiers sont stockés sur disque; seules leurs métadonnées sont conservées dans MongoDB.
    */
   app.post(
@@ -404,6 +580,21 @@ export function createApp() {
           console.warn(`[tracks] Upload sans fichier par ${req.auth.sub}`);
           return res.status(400).json({ message: "Fichier audio requis" });
         }
+        const style = typeof req.body.style === "string" ? req.body.style.trim() : "";
+        const country = typeof req.body.country === "string" ? req.body.country.trim() : "";
+        const visibility = req.body.visibility || "private";
+        if (!style || style.length > 50) {
+          await removeUploadedFiles(req.files);
+          return res.status(400).json({ message: "Style musical requis (50 caractères maximum)" });
+        }
+        if (country.length > 80) {
+          await removeUploadedFiles(req.files);
+          return res.status(400).json({ message: "Le pays ne doit pas dépasser 80 caractères" });
+        }
+        if (!isTrackVisibility(visibility)) {
+          await removeUploadedFiles(req.files);
+          return res.status(400).json({ message: "Visibilité invalide" });
+        }
         if (cover && cover.size > MAX_COVER_SIZE) {
           await removeUploadedFiles(req.files);
           return res.status(400).json({ message: "La couverture ne doit pas dépasser 5 Mo" });
@@ -416,6 +607,9 @@ export function createApp() {
         const track = await Track.create({
           ownerId: req.auth.sub,
           title: req.body.title || audio.originalname,
+          style,
+          ...(country && { country }),
+          visibility,
           originalName: audio.originalname,
           storedName: audio.filename,
           mimeType: audio.mimetype,
@@ -446,12 +640,9 @@ export function createApp() {
   /** Envoie le contenu binaire d'une piste après vérification de sa propriété. */
   app.get("/api/tracks/:id/audio", auth, async (req, res, next) => {
     try {
-      const track = await Track.findOne({
-        _id: req.params.id,
-        ownerId: req.auth.sub,
-      }).select("+storedName");
+      const track = await Track.findById(req.params.id).select("+storedName");
 
-      if (!track) {
+      if (!track || !canAccessTrack(track, req.auth.sub)) {
         console.warn(`[tracks] Audio introuvable ou interdit : ${req.params.id}`);
         return res.status(404).json({ message: "Piste inconnue" });
       }
@@ -473,15 +664,39 @@ export function createApp() {
     }
   });
 
+  /** Télécharge une piste uniquement pour son propriétaire. */
+  app.get("/api/tracks/:id/download", auth, async (req, res, next) => {
+    try {
+      const track = await Track.findById(req.params.id).select("+storedName");
+      if (!track || !canDownloadTrack(track, req.auth.sub)) {
+        console.warn(`[tracks] Téléchargement introuvable ou interdit : ${req.params.id}`);
+        return res.status(404).json({ message: "Piste inconnue" });
+      }
+
+      res.download(
+        path.join(UPLOADS, track.storedName),
+        track.originalName,
+        (error) => {
+          if (error) {
+            console.error(`[tracks] Erreur de téléchargement ${track.id}`, error);
+            if (!res.headersSent) next(error);
+            return;
+          }
+          console.log(`[tracks] Téléchargement envoyé : ${track.id}`);
+        },
+      );
+    } catch (error) {
+      console.error("[tracks] Erreur de préparation du téléchargement", error);
+      next(error);
+    }
+  });
+
   /** Envoie la couverture d'une piste appartenant à l'utilisateur connecté. */
   app.get("/api/tracks/:id/cover", auth, async (req, res, next) => {
     try {
-      const track = await Track.findOne({
-        _id: req.params.id,
-        ownerId: req.auth.sub,
-      }).select("+coverStoredName");
+      const track = await Track.findById(req.params.id).select("+coverStoredName");
 
-      if (!track?.coverStoredName) {
+      if (!track || !canAccessTrack(track, req.auth.sub) || !track.coverStoredName) {
         return res.status(404).json({ message: "Couverture inconnue" });
       }
 

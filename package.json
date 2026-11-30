@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@angular/cdk": "^22.2.5",
+    "@angular/material": "^22.2.5"
+  }
+}

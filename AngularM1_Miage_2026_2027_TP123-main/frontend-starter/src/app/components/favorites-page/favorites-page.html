@@ -1,0 +1,88 @@
+<section class="favorites-page">
+  <div class="favorites-hero">
+    <div>
+      <p class="eyebrow">VOTRE SÉLECTION</p>
+      <h1>Mes favoris</h1>
+      <p>Retrouve ici les pistes publiques que tu as enregistrées avec le cœur.</p>
+    </div>
+    <div class="instruments-art" aria-hidden="true"></div>
+  </div>
+
+  <section class="card favorites-section" aria-labelledby="favorites-heading">
+    <div class="favorites-heading">
+      <div>
+        <p class="eyebrow">À RÉÉCOUTER</p>
+        <h2 id="favorites-heading">Tes pistes préférées</h2>
+      </div>
+      <span class="favorites-mark" aria-hidden="true">♥</span>
+    </div>
+
+    @if (loading()) {
+      <p class="loading-message" role="status">Chargement de tes favoris…</p>
+    }
+    @if (coverError()) {
+      <p class="cover-notice" role="status">Une ou plusieurs couvertures n’ont pas pu être chargées.</p>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    } @else if (favoriteError()) {
+      <p role="alert">{{ favoriteError() }}</p>
+    }
+    @if (!error() && !loading()) {
+      <div class="favorite-list">
+        @for (track of tracks(); track track.id) {
+          <article class="favorite-track">
+            @if (coverUrls()[track.id]; as coverUrl) {
+              <img class="favorite-cover" [src]="coverUrl" [alt]="'Pochette de ' + track.title" />
+            } @else {
+              <img class="favorite-cover" src="/afro-cover.svg" alt="" aria-hidden="true" />
+            }
+            <div class="favorite-info">
+              <h3>{{ track.title }}</h3>
+              <p>{{ track.style }} <span aria-hidden="true">·</span> {{ track.country || 'Pays non renseigné' }}</p>
+            </div>
+            <div class="favorite-actions">
+              <button type="button" class="listen-button" (click)="play(track)"
+                [disabled]="audioLoading()" [attr.aria-label]="'Lire ' + track.title">
+                {{ currentTrack()?.id === track.id && audioLoading() ? 'Chargement…' : '▶ Écouter' }}
+              </button>
+              <button type="button" class="remove-favorite" (click)="removeFavorite(track)"
+                [disabled]="removingTrackId() === track.id"
+                [attr.aria-label]="'Retirer ' + track.title + ' des favoris'">
+                {{ removingTrackId() === track.id ? '…' : '♥' }}
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <div class="favorites-empty">
+            <p>Tu n’as pas encore de piste favorite.</p>
+            <a routerLink="/discover">Découvrir des sons publics</a>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="pager">
+      <button type="button" class="secondary-button" (click)="go(page() - 1)"
+        [disabled]="loading() || page() === 1">← Précédent</button>
+      <span>Page {{ page() }} / {{ pages() }}</span>
+      <button type="button" class="secondary-button" (click)="go(page() + 1)"
+        [disabled]="loading() || page() === pages()">Suivant →</button>
+    </div>
+
+    @if (audioError()) {
+      <p role="alert">{{ audioError() }}</p>
+    }
+    @if (audioUrl()) {
+      <section class="audio-player" aria-label="Lecteur audio">
+        <div>
+          <p class="eyebrow">EN COURS DE LECTURE</p>
+          <h3>{{ currentTrack()?.title }}</h3>
+        </div>
+        <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()">
+          Votre navigateur ne prend pas en charge la lecture audio.
+        </audio>
+      </section>
+    }
+  </section>
+</section>

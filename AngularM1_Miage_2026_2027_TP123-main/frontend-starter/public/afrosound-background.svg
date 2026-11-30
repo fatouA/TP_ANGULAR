@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1100" fill="none">
+  <defs>
+    <linearGradient id="warmGlow" x1="800" y1="180" x2="1420" y2="780" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E5B54F" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#C15E3B" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="drumBody" x1="970" y1="160" x2="1150" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9824D"/>
+      <stop offset="1" stop-color="#B84F32"/>
+    </linearGradient>
+  </defs>
+  <circle cx="1160" cy="480" r="330" fill="url(#warmGlow)"/>
+  <text x="118" y="278" fill="#C15E3B" fill-opacity=".15"
+    font-family="Segoe UI Symbol, Arial, sans-serif" font-size="132">♫</text>
+  <text x="530" y="850" fill="#D9824D" fill-opacity=".12"
+    font-family="Segoe UI Symbol, Arial, sans-serif" font-size="118">♪</text>
+  <text x="745" y="260" fill="#D5A94F" fill-opacity=".15"
+    font-family="Segoe UI Symbol, Arial, sans-serif" font-size="86">♬</text>
+
+  <g transform="translate(830 55)" opacity=".18" stroke="#8E4E39" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M95 82c0 33 12 80 20 119 5 25 27 38 47 54 12 10 5 31-8 61-16 36-26 57-18 72 5 9 15 13 30 13h68c15 0 25-4 30-13 8-15-2-36-18-72-13-30-20-51-8-61 20-16 42-29 47-54 8-39 20-86 20-119Z"
+      fill="url(#drumBody)" stroke-width="8"/>
+    <ellipse cx="198" cy="82" rx="103" ry="28" fill="#F4D6A9" stroke-width="8"/>
+    <path d="M100 104c50 29 146 29 196 0M115 137l105 136M281 137 176 273M123 183l89 87M273 183l-89 87"
+      fill="none" stroke="#F7E5C8" stroke-width="8"/>
+    <path d="M166 401h65" fill="none" stroke-width="10"/>
+  </g>
+
+  <path d="M-50 910c167-80 290-80 455 0s290 80 455 0 290-80 455 0"
+    stroke="#D9824D" stroke-opacity=".09" stroke-width="5"/>
+  <path d="M-40 955c157-58 280-58 435 0s280 58 435 0 280-58 435 0"
+    stroke="#C15E3B" stroke-opacity=".07" stroke-width="3"/>
+</svg>

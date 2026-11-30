@@ -1,0 +1,140 @@
+<section class="discover-page">
+  <div class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">DÉCOUVERTE MUSICALE</p>
+      <h1>Découvrir des sons afro</h1>
+      <p>Explore les pistes partagées par la communauté et laisse-toi guider par les rythmes.</p>
+    </div>
+    <div class="hero-art instruments-art" aria-hidden="true"></div>
+  </div>
+
+  <section class="card discover-catalogue" aria-labelledby="discover-heading">
+    <div class="discover-heading">
+      <div>
+        <p class="eyebrow">À ÉCOUTER</p>
+        <h2 id="discover-heading">Le catalogue public</h2>
+        <p>Les pistes publiques peuvent être écoutées par les membres connectés.</p>
+      </div>
+      <span class="catalogue-mark" aria-hidden="true">♫</span>
+    </div>
+
+    <div class="search discover-search">
+      <label for="public-track-search">Titre du son
+        <input id="public-track-search" type="search" [formControl]="searchTitle"
+          maxlength="100" placeholder="Ex. Soleil de Lagos"
+          (keydown.enter)="searchTracks()" />
+      </label>
+      <label for="public-style-search">Style musical
+        <input id="public-style-search" type="search" [formControl]="styleFilter"
+          maxlength="50" placeholder="Ex. Afrobeats, Makossa"
+          (keydown.enter)="searchTracks()" />
+      </label>
+      <div class="discover-search-actions">
+        <button type="button" (click)="searchTracks()" [disabled]="loading()">Rechercher</button>
+        <button type="button" class="secondary-button" (click)="clearSearch()"
+          [disabled]="loading() || (!searchTitle.value && !styleFilter.value && !appliedSearch() && !appliedStyle())">
+          Effacer
+        </button>
+      </div>
+    </div>
+
+    <div class="style-chips" role="group" aria-label="Styles musicaux populaires">
+      @for (style of featuredStyles; track style) {
+        <button type="button" [class.active]="appliedStyle() === style"
+          [attr.aria-pressed]="appliedStyle() === style"
+          (click)="chooseStyle(style)">{{ style }}</button>
+      }
+    </div>
+  </section>
+
+  <section class="discover-results" aria-label="Résultats de la recherche">
+    @if (loading()) {
+      <p class="loading-message" role="status">Chargement des sons publics…</p>
+    }
+    @if (coverError()) {
+      <p class="cover-notice" role="status">Une ou plusieurs couvertures n’ont pas pu être chargées.</p>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (favoriteError()) {
+      <p role="alert">{{ favoriteError() }}</p>
+    }
+    @if (!error()) {
+      @if (!loading()) {
+        <div class="track-grid">
+          @for (track of tracks(); track track.id) {
+            <article class="track-card discover-track-card">
+              @if (coverUrls()[track.id]; as coverUrl) {
+                <img class="track-cover" [src]="coverUrl" [alt]="'Pochette de ' + track.title" />
+              } @else {
+                <img class="track-cover cover-placeholder" src="/afro-cover.svg"
+                  alt="" aria-hidden="true" />
+              }
+              <div class="track-card-content">
+                <div class="track-card-title">
+                  <h3>{{ track.title }}</h3>
+                  <span class="visibility-badge public">🌍 Public</span>
+                </div>
+                <div class="track-tags">
+                  <span class="track-tag">{{ track.style }}</span>
+                  <span class="track-tag country-tag">⌖ {{ track.country || 'Pays non renseigné' }}</span>
+                </div>
+                <dl class="track-metadata">
+                  <div><dt>Format</dt><dd>{{ track.mimeType.replace('audio/', '').toUpperCase() }}</dd></div>
+                  <div><dt>Taille</dt><dd>{{ formatSize(track.size) }}</dd></div>
+                </dl>
+                <div class="track-actions">
+                  <button type="button" class="listen-button" (click)="play(track)"
+                    [disabled]="audioLoading()" [attr.aria-label]="'Lire ' + track.title">
+                    {{ currentTrack()?.id === track.id && audioLoading() ? 'Chargement…' : '▶ Écouter' }}
+                  </button>
+                  <button type="button" class="favorite-toggle"
+                    [class.favorited]="track.isFavorite"
+                    [attr.aria-pressed]="track.isFavorite === true"
+                    [attr.aria-label]="(track.isFavorite ? 'Retirer ' : 'Ajouter ') + track.title + (track.isFavorite ? ' des favoris' : ' aux favoris')"
+                    [disabled]="isFavoriteUpdating(track.id)"
+                    (click)="toggleFavorite(track)">
+                    {{ track.isFavorite ? '♥' : '♡' }}
+                  </button>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <p class="empty-state">
+              {{ appliedSearch() || appliedStyle()
+                ? 'Aucun son public ne correspond à ces critères.'
+                : 'Aucun son public pour le moment.' }}
+            </p>
+          }
+        </div>
+      }
+    }
+
+    <div class="pager">
+      <button type="button" class="secondary-button" (click)="go(page() - 1)"
+        [disabled]="loading() || page() === 1">← Précédent</button>
+      <span>Page {{ page() }} / {{ pages() }}</span>
+      <button type="button" class="secondary-button" (click)="go(page() + 1)"
+        [disabled]="loading() || page() === pages()">Suivant →</button>
+    </div>
+
+    @if (audioLoading()) {
+      <p class="loading-message" role="status">Récupération du son en cours…</p>
+    }
+    @if (audioError()) {
+      <p role="alert">{{ audioError() }}</p>
+    }
+    @if (audioUrl()) {
+      <section class="audio-player" aria-label="Lecteur audio">
+        <div>
+          <p class="eyebrow">EN COURS DE LECTURE</p>
+          <h3>{{ currentTrack()?.title }}</h3>
+        </div>
+        <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()">
+          Votre navigateur ne prend pas en charge la lecture audio.
+        </audio>
+      </section>
+    }
+  </section>
+</section>

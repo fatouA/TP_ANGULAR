@@ -1,98 +1,194 @@
-# Guitar Practice Cloud — TP Angular 1, 2 et 3
+# AfroSound
 
-Application web de bibliothèque audio réalisée dans le cadre des travaux
-pratiques Angular du M1 MIAGE. Le frontend Angular communique avec une API
-Express protégée par JWT; les métadonnées sont stockées dans MongoDB et les
-fichiers audio/couvertures sur le serveur.
+## Présentation du projet
+AfroSound est une application web de gestion de pistes audio réalisée dans le cadre des TP 4-5-6 du cours de Programmation Web. Elle s'inscrit dans la continuité du projet développé lors des TP 1-2-3 avec Angular, Express et MongoDB.
+
+Le projet s'inspire de la richesse et de la diversité des musiques africaines, allant des sonorités traditionnelles aux styles plus contemporains comme l'Afrobeats, l'Amapiano ou encore le Coupé-décalé.
+
+L'idée est de proposer un espace qui permet à chacun de constituer sa propre bibliothèque musicale, mais aussi de découvrir de nouveaux sons, de nouveaux styles et de partager ses découvertes avec les autres utilisateurs.
+
+## Objectif du projet
+
+L'objectif d'AfroSound est d'associer la gestion d'une bibliothèque musicale personnelle à la découverte des musiques africaines, tout en laissant à chaque utilisateur le contrôle de ses fichiers.
+
+Contrairement à un réseau social, AfroSound privilégie le partage sélectif et la découverte musicale, sans système de commentaires ni de messagerie. Chaque utilisateur peut choisir de garder ses pistes privées ou de les rendre publiques, tout en conservant l'exclusivité de leur téléchargement.
+
+Cette identité musicale se retrouve également dans les choix visuels de l'application, à travers des couleurs chaudes, une ambiance vintage et des illustrations inspirées de l'univers musical africain.
+
+## Ce qui distingue AfroSound
+
+- **Le choix du partage appartient au propriétaire.** Une piste est privée par
+  défaut. Son propriétaire peut la rendre publique ou la repasser en privé.
+- **Découvrir sans perdre le contrôle.** Les membres connectés peuvent
+  rechercher les pistes publiques par titre et style, les parcourir des plus
+  récentes aux plus anciennes et les écouter.
+- **Écouter n’est pas télécharger.** Une piste publique peut être écoutée par
+  les autres membres; seul son propriétaire peut télécharger ou supprimer le
+  fichier.
+- **Une sélection personnelle et persistante.** Le cœur ajoute une piste
+  publique aux favoris du membre. La page « Mes favoris » permet ensuite de la
+  retrouver et de l’écouter. Les favoris sont enregistrés dans MongoDB.
+- **Des informations adaptées à la musique.** Chaque piste possède un titre et
+  un style; le pays et la pochette sont facultatifs.
+- **Une identité visuelle dédiée.** La palette chaude et les illustrations
+  musicales donnent à l’application une identité AfroSound.
+
+## Choix visuels et ergonomie
+
+L'interface d'AfroSound s'inspire de l'univers musical africain, avec des couleurs chaudes et une ambiance vintage. Le fond de l'application et l'illustration de la bannière « Découvrir » ont été générés à l'aide de l'outil de génération d'images de Codex.
+
+Les pistes de la page « Découvrir » sont présentées sous forme de cartes, avec le style musical et le pays affichés sous forme de pastilles, ainsi que le format et la taille du fichier.
+
+Lors de l'ajout ou du retrait d'une piste des favoris, une notification contenant son titre permet de confirmer l'action effectuée.
+
+## Parcours dans l’application
+
+1. Créer un compte ou se connecter.
+2. Ajouter un fichier audio avec son titre et son style, puis compléter
+   éventuellement le pays et la pochette.
+3. Garder la piste privée dans sa bibliothèque ou la rendre publique pour la
+   partager.
+4. Explorer « Découvrir », rechercher par titre ou style et écouter les pistes
+   publiques.
+5. Ajouter une piste aux favoris avec le bouton avec le cœur, puis la retrouver dans
+   « Mes favoris ».
 
 ## Fonctionnalités
 
-- **TP1 — Authentification et profil** : inscription, connexion, routes
-  protégées, gestion de session et mise à jour du profil.
-- **TP2 — Bibliothèque audio** : pagination, recherche, upload audio et
-  couverture, lecture authentifiée.
-- **TP3 — Fiabilisation** : suppression confirmée, progression de l’upload et
-  tests automatisés du frontend.
+### Ma bibliothèque
 
-## Technologies
+- Envoi de fichiers audio avec progression et validation du format.
+- Recherche par titre et filtres de visibilité : toutes, privées ou publiques.
+- Écoute des pistes, modification de leur visibilité et suppression.
+- Téléchargement réservé au propriétaire.
 
-- Frontend : Angular 22, TypeScript, Angular Material.
-- Backend : Node.js, Express 5, Mongoose et MongoDB.
-- Authentification : JSON Web Token (JWT).
+### Découvrir
 
-## Prérequis
+- Liste paginée des pistes publiques, les plus récentes en premier.
+- Recherche par titre et par style musical.
+- Boutons de styles populaires pour filtrer rapidement.
+- Écoute des pistes publiques par les membres connectés.
+- Ajout ou retrait des favoris avec un message de confirmation.
 
-- Node.js 22 ou plus récent et npm ;
-- Git ;
-- MongoDB Atlas (ou une instance MongoDB configurée pour le backend) ;
-- un navigateur récent.
+### Mes favoris
 
-## Démarrage en local
+- Liste personnelle enregistrée en base de données.
+- Écoute et retrait d’une piste favorite.
+- Les pistes privées ne sont pas proposées dans cette page.
 
-### 1. Configurer et démarrer l’API
+### Profil et authentification
 
-Dans un terminal, depuis la racine du dépôt :
+- Inscription et connexion.
+- Profil utilisateur modifiable.
+- Routes et requêtes protégées par authentification JWT.
 
-```bash
-cd AngularM1_Miage_2026_2027_TP123-main/backend
-cp .env.example .env
+## Technologies et stockage
+
+| Partie | Technologies |
+|---|---|
+| Frontend | Angular, TypeScript, Angular Material |
+| API | Node.js, Express |
+| Persistance | MongoDB et Mongoose |
+| Authentification | JSON Web Token (JWT) |
+
+
+### Frontend
+
+Angular et TypeScript structurent les pages, les modèles et les services HTTP.
+Les routes privées sont protégées et un intercepteur transmet le jeton JWT aux
+requêtes authentifiées.
+
+### Backend
+
+L'API Express gère l'authentification, les pistes, la visibilité, les
+téléchargements et les favoris. Mongoose définit les modèles MongoDB et leurs
+relations.
+
+### Stockage
+
+MongoDB conserve les utilisateurs, les métadonnées des pistes et les favoris.
+Les octets audio et les pochettes sont conservés sur le disque du serveur. Les
+noms internes de stockage ne sont pas exposés par l’API.
+
+### Formats et limites
+
+- Audio : MP3, WAV, OGG ou M4A, jusqu’à 25 Mo.
+- Couverture facultative : JPEG, PNG ou WebP, jusqu’à 5 Mo.
+- Pays facultatif; style musical requis.
+
+## Lancer le projet en local
+
+### Prérequis
+
+- Node.js 22 ou plus récent et npm.
+- Une instance MongoDB accessible.
+- Un navigateur récent.
+
+### 1. Démarrer le backend
+
+Depuis la racine du dépôt :
+
+```powershell
+cd .\AngularM1_Miage_2026_2027_TP123-main\backend
+Copy-Item .env.example .env
 ```
 
-Renseignez `MONGODB_URI` et `JWT_SECRET` dans `backend/.env`, puis lancez :
+Si `backend/.env` existe déjà, ne le remplace pas. Configure `MONGODB_URI` et
+`JWT_SECRET` dans ce fichier, puis démarre l’API :
 
-```bash
+```powershell
 npm install
 npm start
 ```
 
-L’API écoute par défaut sur `http://localhost:3000`. Son endpoint de santé est
-`http://localhost:3000/api/health`.
+L’API écoute par défaut sur `http://localhost:3000`.
 
 ### 2. Démarrer le frontend
 
 Dans un second terminal, depuis la racine du dépôt :
 
-```bash
-cd AngularM1_Miage_2026_2027_TP123-main/frontend-starter
+```powershell
+cd .\AngularM1_Miage_2026_2027_TP123-main\frontend-starter
 npm install
 npm start
 ```
 
-Ouvrez `http://localhost:4200`. Pour les essais locaux, le compte de
-démonstration fourni est `demo@example.com` / `Demo1234!`.
+Ouvre ensuite `http://localhost:4200`.
 
-## Tests et build
+> Ne publie jamais `backend/.env` et ne partage pas les secrets MongoDB ou JWT.
 
-Depuis `frontend-starter` :
+## Tests
 
-```bash
-npm test
-npm run build
-```
+Depuis `backend/` :
 
-Depuis `backend` :
-
-```bash
+```powershell
 npm test
 ```
 
-Les tests frontend HTTP simulent les réponses avec `HttpTestingController`;
-ils n’exigent pas de backend ni de base MongoDB en fonctionnement.
+Depuis `frontend-starter/` :
 
-## Documentation du dépôt
+```powershell
+npm test
+npm run build 
+```
 
-Les dossiers et documents du projet se trouvent dans
-[`AngularM1_Miage_2026_2027_TP123-main/`](./AngularM1_Miage_2026_2027_TP123-main/).
+Les tests backend vérifient notamment les schémas, les règles d’accès et la
+protection des routes. Ils ne nécessitent pas de connexion à une vraie base
+MongoDB. Les tests frontend vérifient les requêtes HTTP avec
+`HttpTestingController`.
 
-- [Guide détaillé du projet](./AngularM1_Miage_2026_2027_TP123-main/README.md)
-- [Sujet TP1](./AngularM1_Miage_2026_2027_TP123-main/SUJET_ETUDIANT_TP1.md)
-- [Sujet TP2](./AngularM1_Miage_2026_2027_TP123-main/SUJET_ETUDIANT_TP2.md)
-- [Sujet TP3](./AngularM1_Miage_2026_2027_TP123-main/SUJET_ETUDIANT_TP3.md)
-- [Contrat de l’API](./AngularM1_Miage_2026_2027_TP123-main/API_CONTRACT.md)
-- [Rapport d’utilisation de l’IA](./AngularM1_Miage_2026_2027_TP123-main/RAPPORT_IA_MODELE.md)
+| Partie | Commande | Résultat |
+|---|---|---|
+| Backend | `npm test` dans `backend/` | 12 tests réussis |
+| Frontend | `npm test` dans `frontend-starter/` | 10 tests réussis |
+| Build frontend | `npm run build` dans `frontend-starter/` | Build réussi |
 
-## Sécurité
+## Dépôt et démonstration
 
-Ne versionnez jamais `backend/.env`. N’insérez pas d’URI MongoDB, de secret
-JWT, de mot de passe ou de jeton dans le code frontend, les captures d’écran
-ou le rapport.
+- **Dépôt GitHub** : <https://github.com/fatouA/TP_ANGULAR>
+- **Vidéo de démonstration** : https://drive.google.com/file/d/16dC1VknYQHP-lwGhP9bfloWxjyE5vHJk/view?usp=drive_link
+
+## Contrat de l’API
+
+Les routes, paramètres et formats échangés sont détaillés dans le
+[contrat de l’API](./AngularM1_Miage_2026_2027_TP123-main/API_CONTRACT.md).

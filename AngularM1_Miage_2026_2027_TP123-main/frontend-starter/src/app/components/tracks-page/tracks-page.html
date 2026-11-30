@@ -1,116 +1,246 @@
-<section>
+<section class="tracks-page">
   <div class="hero">
-    <p class="eyebrow">MA BIBLIOTHÈQUE</p>
-    <h1>Backing tracks</h1>
-    <p>Importez, retrouvez et écoutez vos morceaux de travail.</p>
+    <div class="hero-copy">
+      <p class="eyebrow">TON ESPACE PERSONNEL</p>
+      <h1>Ma bibliothèque</h1>
+      <p>Garde tes sons privés ou partage ceux que tu souhaites faire découvrir.</p>
+    </div>
+    <div class="hero-art instruments-art" aria-hidden="true"></div>
   </div>
 
-  <div class="grid">
-    <article class="card">
-      <h2>Importer</h2>
-      <fieldset [disabled]="uploading()">
-        <label>Titre<input [formControl]="title" /></label>
-        <label>Fichier audio<input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a" (change)="choose($event)" /></label>
-        <label>Image de couverture (facultative)
-          <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" (change)="chooseCover($event)" />
-        </label>
-        <button type="button" (click)="upload()" [disabled]="!file || uploading()">
-          {{ uploading() ? 'Envoi en cours…' : 'Envoyer' }}
+  <div class="library-heading">
+    <div>
+      <h2>Mes sons</h2>
+      <p>Écoute, organise et partage ta collection.</p>
+    </div>
+    <button type="button" class="add-track-button"
+      (click)="uploadPanelOpen.set(!uploadPanelOpen())"
+      [attr.aria-expanded]="uploadPanelOpen()"
+      aria-controls="upload-panel">
+      {{ uploadPanelOpen() ? 'Fermer' : '+ Ajouter un son' }}
+    </button>
+  </div>
+
+  @if (uploadPanelOpen()) {
+    <section id="upload-panel" class="card upload-panel" aria-labelledby="upload-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">NOUVEAU DANS TA COLLECTION</p>
+          <h2 id="upload-heading">Ajouter un son</h2>
+        </div>
+        <button type="button" class="secondary-button close-panel"
+          (click)="uploadPanelOpen.set(false)" [disabled]="uploading()">
+          Fermer
         </button>
+      </div>
+
+      <fieldset [disabled]="uploading()">
+        <div class="form-grid">
+          <label>Titre du son
+            <input [formControl]="title" maxlength="100" placeholder="Ex. Soleil de Lagos" />
+          </label>
+          <label>Style musical
+            <select [formControl]="style">
+              <option value="">Choisir un style</option>
+              @for (styleOption of styleOptions; track styleOption) {
+                <option [value]="styleOption">{{ styleOption }}</option>
+              }
+            </select>
+          </label>
+          @if (style.value === 'Autre') {
+            <label>Préciser le style
+              <input [formControl]="customStyle" maxlength="50" placeholder="Écris le style" />
+            </label>
+          }
+          <label>Pays d’origine <span class="optional">(facultatif)</span>
+            <input [formControl]="country" maxlength="80" placeholder="Ex. Ghana" />
+          </label>
+          <label>Visibilité
+            <select [formControl]="visibility">
+              <option value="private">🔒 Privé — visible uniquement par moi</option>
+              <option value="public">🌍 Public — visible par les membres connectés</option>
+            </select>
+          </label>
+        </div>
+        <div class="file-input-grid">
+          <label>Fichier audio
+            <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a" (change)="choose($event)" />
+          </label>
+          <label>Pochette personnalisée <span class="optional">(facultatif)</span>
+            <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" (change)="chooseCover($event)" />
+          </label>
+        </div>
+        @if (file) {
+          <p class="selected-file">Son sélectionné : <strong>{{ file.name }}</strong></p>
+        }
+        @if (coverFile) {
+          <p class="selected-file">Pochette sélectionnée : <strong>{{ coverFile.name }}</strong></p>
+        }
+        <div class="upload-submit">
+          <button type="button" (click)="upload()" [disabled]="!file || uploading()">
+            {{ uploading() ? 'Envoi en cours…' : 'Envoyer le son' }}
+          </button>
+          <span class="helper-text">Privé par défaut. Tu pourras changer la visibilité ensuite.</span>
+        </div>
       </fieldset>
-      @if (coverFile) {
-        <small>Couverture sélectionnée : {{ coverFile.name }}</small>
-      }
       @if (uploadError()) {
         <p role="alert">{{ uploadError() }}</p>
-      }
-      @if (uploadSuccess()) {
-        <p role="status">{{ uploadSuccess() }}</p>
       }
       @if (uploading()) {
         <progress [attr.value]="uploadProgress() ?? null" max="100"
           aria-label="Progression du téléversement"></progress>
         <p role="status">
           {{ uploadProgress() === null
-            ? 'Envoi du fichier audio en cours…'
-            : 'Envoi du fichier audio : ' + uploadProgress() + '%' }}
+            ? 'Envoi du son en cours…'
+            : 'Envoi du son : ' + uploadProgress() + '%' }}
         </p>
       }
-    </article>
+    </section>
+  }
 
-    <article class="card">
-      <div class="row">
-        <h2>Mes pistes</h2>
-        <button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
-      </div>
+  @if (uploadSuccess()) {
+    <p class="notice-success" role="status">{{ uploadSuccess() }}</p>
+  }
+  @if (visibilityError()) {
+    <p role="alert">{{ visibilityError() }}</p>
+  }
+  @if (visibilitySuccess()) {
+    <p class="notice-success" role="status">{{ visibilitySuccess() }}</p>
+  }
+
+  <section class="card library-section" aria-labelledby="library-list-heading">
+    <div class="library-toolbar">
       <div class="search">
-        <label for="track-search">Filtrer par titre</label>
+        <label for="track-search">Rechercher un son par titre</label>
         <input id="track-search" type="search" [formControl]="searchTitle"
-          maxlength="100" (keydown.enter)="searchTracks()" />
+          maxlength="100" placeholder="Ex. Soleil de Lagos"
+          (keydown.enter)="searchTracks()" />
         <button type="button" (click)="searchTracks()" [disabled]="loading()">Rechercher</button>
-        <button type="button" (click)="clearSearch()"
+        <button type="button" class="secondary-button" (click)="clearSearch()"
           [disabled]="loading() || (!searchTitle.value && !appliedSearch())">Effacer</button>
       </div>
-      @if (deleteSuccess()) {
-        <p role="status">{{ deleteSuccess() }}</p>
-      }
-      @if (deleteError()) {
-        <p role="alert">{{ deleteError() }}</p>
-      }
-      @if (loading()) {
-        <p role="status">Chargement des pistes…</p>
-      }
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      } @else if (!loading()) {
+      <div class="filter-tabs" role="group" aria-label="Filtrer par visibilité">
+        <button type="button" [class.active]="visibilityFilter() === 'all'"
+          [attr.aria-pressed]="visibilityFilter() === 'all'"
+          (click)="setVisibilityFilter('all')">Tous</button>
+        <button type="button" [class.active]="visibilityFilter() === 'private'"
+          [attr.aria-pressed]="visibilityFilter() === 'private'"
+          (click)="setVisibilityFilter('private')">🔒 Privés</button>
+        <button type="button" [class.active]="visibilityFilter() === 'public'"
+          [attr.aria-pressed]="visibilityFilter() === 'public'"
+          (click)="setVisibilityFilter('public')">🌍 Publics</button>
+      </div>
+    </div>
+
+    <div class="row list-heading">
+      <div>
+        <h2 id="library-list-heading">
+          {{ visibilityFilter() === 'all' ? 'Toute ma collection' : visibilityFilter() === 'private' ? 'Mes sons privés' : 'Mes sons publics' }}
+        </h2>
+        <p class="section-caption">Les sons privés ne sont visibles que par toi.</p>
+      </div>
+      <button type="button" class="secondary-button refresh-button"
+        (click)="load()" [disabled]="loading()">Actualiser</button>
+    </div>
+
+    @if (deleteSuccess()) {
+      <p class="notice-success" role="status">{{ deleteSuccess() }}</p>
+    }
+    @if (deleteError()) {
+      <p role="alert">{{ deleteError() }}</p>
+    }
+    @if (downloadError()) {
+      <p role="alert">{{ downloadError() }}</p>
+    }
+    @if (loading()) {
+      <p class="loading-message" role="status">Chargement de ta collection…</p>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    } @else if (!loading()) {
+      <div class="track-grid">
         @for (track of tracks(); track track.id) {
           <article class="track-card">
             @if (coverUrls()[track.id]; as coverUrl) {
-              <img class="track-cover" [src]="coverUrl" [alt]="'Couverture de ' + track.title" />
+              <img class="track-cover" [src]="coverUrl" [alt]="'Pochette de ' + track.title" />
             } @else {
-              <div class="track-cover cover-placeholder" aria-hidden="true">♪</div>
+              <img class="track-cover cover-placeholder" src="/afro-cover.svg"
+                alt="" aria-hidden="true" />
             }
-            <div class="track-info">
-              <h3>{{ track.title }}</h3>
+            <div class="track-card-content">
+              <div class="track-card-title">
+                <h3>{{ track.title }}</h3>
+                <span class="visibility-badge" [class.public]="track.visibility === 'public'">
+                  {{ track.visibility === 'public' ? '🌍 Public' : '🔒 Privé' }}
+                </span>
+              </div>
+              <div class="track-tags">
+                <span class="track-tag">{{ track.style }}</span>
+                <span class="track-tag country-tag">⌖ {{ track.country || 'Pays non renseigné' }}</span>
+              </div>
               <p class="track-filename">{{ track.originalName }}</p>
               <dl class="track-metadata">
                 <div><dt>Format</dt><dd>{{ track.mimeType.replace('audio/', '').toUpperCase() }}</dd></div>
                 <div><dt>Taille</dt><dd>{{ formatSize(track.size) }}</dd></div>
-                <div><dt>Ajouté le</dt><dd>{{ formatDate(track.createdAt) }}</dd></div>
+                <div><dt>Ajouté</dt><dd>{{ formatDate(track.createdAt) }}</dd></div>
               </dl>
+              <div class="track-actions">
+                <button type="button" class="listen-button" (click)="play(track)"
+                  [disabled]="audioLoading()" [attr.aria-label]="'Lire ' + track.title">
+                  {{ currentTrack()?.id === track.id && audioLoading() ? 'Chargement…' : '▶ Écouter' }}
+                </button>
+                <button type="button" class="secondary-button" (click)="download(track)"
+                  [disabled]="!!downloadingTrackId()"
+                  [attr.aria-label]="'Télécharger ' + track.title">
+                  {{ downloadingTrackId() === track.id ? 'Téléchargement…' : 'Télécharger' }}
+                </button>
+              </div>
+              <div class="track-management">
+                <button type="button" class="text-action" (click)="toggleVisibility(track)"
+                  [disabled]="!!updatingVisibilityTrackId() || !!deletingTrackId()"
+                  [attr.aria-label]="(track.visibility === 'public' ? 'Rendre privé ' : 'Rendre public ') + track.title">
+                  {{ updatingVisibilityTrackId() === track.id
+                    ? 'Mise à jour…'
+                    : track.visibility === 'public' ? 'Rendre privé' : 'Rendre public' }}
+                </button>
+                <button type="button" class="text-action danger-action" (click)="remove(track)"
+                  [disabled]="!!deletingTrackId() || !!updatingVisibilityTrackId()"
+                  [attr.aria-label]="'Supprimer ' + track.title">
+                  {{ deletingTrackId() === track.id ? 'Suppression…' : 'Supprimer' }}
+                </button>
+              </div>
             </div>
-            <button type="button" (click)="play(track)" [disabled]="audioLoading()"
-              [attr.aria-label]="'Lire ' + track.title">
-              {{ currentTrack()?.id === track.id && audioLoading() ? 'Chargement…' : 'Lire' }}
-            </button>
-            <button type="button" (click)="remove(track)" [disabled]="!!deletingTrackId()"
-              [attr.aria-label]="'Supprimer ' + track.title">
-              {{ deletingTrackId() === track.id ? 'Suppression…' : 'Supprimer' }}
-            </button>
           </article>
         } @empty {
-          <p>{{ appliedSearch() ? 'Aucune piste ne correspond à ce titre.' : 'Aucune piste.' }}</p>
+          <p class="empty-state">
+            {{ appliedSearch() ? 'Aucun son ne correspond à ce titre.' : 'Aucun son dans cette sélection pour le moment.' }}
+          </p>
         }
-      }
-      <div class="pager">
-        <button type="button" (click)="go(page() - 1)" [disabled]="loading() || page() === 1">Précédent</button>
-        <span>Page {{ page() }} / {{ pages() }}</span>
-        <button type="button" (click)="go(page() + 1)" [disabled]="loading() || page() === pages()">Suivant</button>
       </div>
-      @if (audioLoading()) {
-        <p role="status">Récupération du morceau en cours…</p>
-      }
-      @if (audioError()) {
-        <p role="alert">{{ audioError() }}</p>
-      }
-      @if (audioUrl()) {
-        <section class="audio-player" aria-label="Lecteur audio">
-          <h3>En cours de lecture : {{ currentTrack()?.title }}</h3>
-          <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()">
-            Votre navigateur ne prend pas en charge la lecture audio.
-          </audio>
-        </section>
-      }
-    </article>
-  </div>
+    }
+    <div class="pager">
+      <button type="button" class="secondary-button" (click)="go(page() - 1)"
+        [disabled]="loading() || page() === 1">← Précédent</button>
+      <span>Page {{ page() }} / {{ pages() }}</span>
+      <button type="button" class="secondary-button" (click)="go(page() + 1)"
+        [disabled]="loading() || page() === pages()">Suivant →</button>
+    </div>
+    @if (audioLoading()) {
+      <p class="loading-message" role="status">Récupération du son en cours…</p>
+    }
+    @if (audioError()) {
+      <p role="alert">{{ audioError() }}</p>
+    }
+    @if (audioUrl()) {
+      <section class="audio-player" aria-label="Lecteur audio">
+        <div>
+          <p class="eyebrow">EN COURS DE LECTURE</p>
+          <h3>{{ currentTrack()?.title }}</h3>
+        </div>
+        <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()">
+          Votre navigateur ne prend pas en charge la lecture audio.
+        </audio>
+      </section>
+    }
+  </section>
 </section>

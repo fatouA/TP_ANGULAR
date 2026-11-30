@@ -2,7 +2,7 @@ import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Track } from '../../shared/models/track.model';
+import { TRACK_STYLES, Track, TrackVisibility } from '../../shared/models/track.model';
 import { TrackService } from '../../shared/services/track.service';
 
 @Component({
@@ -35,6 +35,11 @@ export class TracksPageComponent implements OnDestroy {
   readonly uploadProgress = signal<number | null>(null);
   readonly uploadError = signal('');
   readonly uploadSuccess = signal('');
+  readonly visibilityError = signal('');
+  readonly visibilitySuccess = signal('');
+  readonly updatingVisibilityTrackId = signal('');
+  readonly downloadError = signal('');
+  readonly downloadingTrackId = signal('');
   readonly deleteError = signal('');
   readonly deleteSuccess = signal('');
   readonly deletingTrackId = signal('');
@@ -43,8 +48,15 @@ export class TracksPageComponent implements OnDestroy {
   readonly audioLoading = signal(false);
   readonly audioError = signal('');
   readonly title = new FormControl('', { nonNullable: true });
+  readonly style = new FormControl('', { nonNullable: true });
+  readonly customStyle = new FormControl('', { nonNullable: true });
+  readonly country = new FormControl('', { nonNullable: true });
+  readonly visibility = new FormControl<TrackVisibility>('private', { nonNullable: true });
+  readonly styleOptions = TRACK_STYLES;
   readonly searchTitle = new FormControl('', { nonNullable: true });
   readonly appliedSearch = signal('');
+  readonly uploadPanelOpen = signal(false);
+  readonly visibilityFilter = signal<TrackVisibility | 'all'>('all');
   file?: File;
   coverFile?: File;
   private fileInput?: HTMLInputElement;
@@ -99,7 +111,9 @@ export class TracksPageComponent implements OnDestroy {
     const requestId = ++this.requestId;
     this.loading.set(true);
     this.error.set('');
-    this.service.list(this.page(), this.pageSize, this.activeSearch).subscribe({
+    const filter = this.visibilityFilter();
+    const visibility: TrackVisibility | '' = filter === 'all' ? '' : filter;
+    this.service.list(this.page(), this.pageSize, this.activeSearch, visibility).subscribe({
       next: (response) => {
         if (requestId !== this.requestId) return;
         console.debug('[TracksPage] Pistes chargées', response.items.length);
@@ -148,10 +162,31 @@ export class TracksPageComponent implements OnDestroy {
     this.load();
   }
 
+  setVisibilityFilter(filter: TrackVisibility | 'all'): void {
+    if (filter === this.visibilityFilter()) return;
+    this.visibilityFilter.set(filter);
+    this.page.set(1);
+    this.load();
+  }
+
   upload(): void {
     const file = this.file;
     const cover = this.coverFile;
     if (!file || this.uploading()) return;
+
+    const style = this.style.value === 'Autre'
+      ? this.customStyle.value.trim()
+      : this.style.value;
+    if (!style) {
+      this.uploadError.set('Choisissez ou précisez le style musical du son.');
+      return;
+    }
+
+    const country = this.country.value.trim();
+    if (country.length > 80) {
+      this.uploadError.set('Le pays ne doit pas dépasser 80 caractères.');
+      return;
+    }
 
     const validationError = this.validateFile(file);
     if (validationError) {
@@ -170,7 +205,12 @@ export class TracksPageComponent implements OnDestroy {
     this.uploadSuccess.set('');
     this.uploading.set(true);
     this.uploadProgress.set(0);
-    this.service.upload(file, this.title.value.trim() || file.name, cover).subscribe({
+    this.service.upload(
+      file,
+      this.title.value.trim() || file.name,
+      { style, country, visibility: this.visibility.value },
+      cover,
+    ).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress) {
           this.uploadProgress.set(
@@ -199,10 +239,16 @@ export class TracksPageComponent implements OnDestroy {
             : 'La piste a été envoyée avec succès.',
         );
         this.title.setValue('');
+        this.style.setValue('');
+        this.customStyle.setValue('');
+        this.country.setValue('');
+        this.visibility.setValue('private');
         this.file = undefined;
         this.coverFile = undefined;
         if (this.fileInput) this.fileInput.value = '';
         if (this.coverInput) this.coverInput.value = '';
+        this.visibilityFilter.set('all');
+        this.uploadPanelOpen.set(false);
         this.page.set(1);
         this.load();
       },
@@ -216,7 +262,7 @@ export class TracksPageComponent implements OnDestroy {
   }
 
   remove(track: Track): void {
-    if (this.deletingTrackId()) return;
+    if (this.deletingTrackId() || this.updatingVisibilityTrackId()) return;
     const confirmed = window.confirm(`Supprimer définitivement « ${track.title} » ?`);
     if (!confirmed) return;
 
@@ -251,6 +297,64 @@ export class TracksPageComponent implements OnDestroy {
             ? 'Cette piste n’existe plus ou n’est pas accessible à votre compte. Actualisez la bibliothèque.'
             : this.getRequestErrorMessage(error);
         this.deleteError.set(message);
+        this.snackBar.open(message, 'Fermer', {
+          duration: 7000,
+          politeness: 'assertive',
+        });
+      },
+    });
+  }
+
+  toggleVisibility(track: Track): void {
+    if (this.updatingVisibilityTrackId() || this.deletingTrackId()) return;
+
+    const visibility: TrackVisibility = track.visibility === 'public' ? 'private' : 'public';
+    this.visibilityError.set('');
+    this.visibilitySuccess.set('');
+    this.updatingVisibilityTrackId.set(track.id);
+    this.service.setVisibility(track.id, visibility).subscribe({
+      next: (updatedTrack) => {
+        this.tracks.update((tracks) =>
+          tracks.map((item) => item.id === updatedTrack.id ? updatedTrack : item),
+        );
+        this.updatingVisibilityTrackId.set('');
+        const message = visibility === 'public'
+          ? `« ${track.title} » est maintenant publique.`
+          : `« ${track.title} » est maintenant privée.`;
+        this.visibilitySuccess.set(message);
+        this.snackBar.open(message, 'Fermer', { duration: 5000, politeness: 'polite' });
+        this.load();
+      },
+      error: (error: unknown) => {
+        console.error('[TracksPage] Modification de visibilité impossible', error);
+        this.updatingVisibilityTrackId.set('');
+        const message = this.getRequestErrorMessage(error);
+        this.visibilityError.set(message);
+        this.snackBar.open(message, 'Fermer', { duration: 7000, politeness: 'assertive' });
+      },
+    });
+  }
+
+  download(track: Track): void {
+    if (this.downloadingTrackId()) return;
+
+    this.downloadError.set('');
+    this.downloadingTrackId.set(track.id);
+    this.service.download(track.id).subscribe({
+      next: (blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = track.originalName;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        this.downloadingTrackId.set('');
+      },
+      error: (error: unknown) => {
+        console.error('[TracksPage] Téléchargement impossible', error);
+        this.downloadingTrackId.set('');
+        const message = this.getRequestErrorMessage(error);
+        this.downloadError.set(message);
         this.snackBar.open(message, 'Fermer', {
           duration: 7000,
           politeness: 'assertive',

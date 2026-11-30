@@ -14,6 +14,13 @@ const schema = new mongoose.Schema(
       index: true,
     },
     title: { type: String, required: true, trim: true },
+    style: { type: String, required: true, trim: true, maxlength: 50 },
+    country: { type: String, trim: true, maxlength: 80 },
+    visibility: {
+      type: String,
+      enum: ["private", "public"],
+      default: "private",
+    },
     originalName: { type: String, required: true },
     storedName: { type: String, required: true, select: false },
     mimeType: { type: String, required: true },
@@ -27,6 +34,7 @@ const schema = new mongoose.Schema(
 
 // Cet index accélère la liste des pistes d'un utilisateur triées par date.
 schema.index({ ownerId: 1, createdAt: -1 });
+schema.index({ visibility: 1, createdAt: -1 });
 
 /**
  * Convertit un document Mongoose en objet sûr pour le frontend.
@@ -38,6 +46,9 @@ schema.methods.toPublic = function () {
     id: this.id,
     ownerId: String(this.ownerId),
     title: this.title,
+    style: this.style || "Non renseigné",
+    country: this.country || null,
+    visibility: this.visibility || "private",
     originalName: this.originalName,
     mimeType: this.mimeType,
     size: this.size,
